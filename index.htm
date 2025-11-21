@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Trắc Nghiệm HTML/Bootstrap/JS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Scrollbar cho phần xem lại kết quả */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* Animation cho chuyển đổi câu hỏi */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 py-8 px-4 font-sans text-slate-800">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden border border-slate-200 relative">
+        
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold">Kiểm tra Kiến Thức Web</h1>
+                <p class="text-indigo-100 text-sm mt-1">HTML • Bootstrap • JavaScript</p>
+            </div>
+            <div class="hidden sm:flex items-center gap-2 bg-indigo-700 px-4 py-2 rounded-lg">
+                <i data-lucide="award" class="w-5 h-5"></i>
+                <span class="font-semibold">25 Câu hỏi</span>
+            </div>
+        </div>
+
+        <!-- Màn hình làm bài (Quiz Screen) -->
+        <div id="quiz-screen" class="p-6 sm:p-8 fade-in">
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="mb-2 flex justify-between items-center text-sm text-slate-500">
+                <span id="question-category" class="font-bold text-indigo-600 uppercase tracking-wide">HTML</span>
+                <span id="question-counter">Câu 1/25</span>
+            </div>
+
+            <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-800 mb-6 leading-tight">
+                <!-- Nội dung câu hỏi sẽ hiển thị ở đây -->
+            </h2>
+
+            <div id="options-container" class="space-y-3 mb-8">
+                <!-- Các lựa chọn sẽ được render bằng JS -->
+            </div>
+
+            <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                <button id="btn-copy" class="text-slate-500 hover:text-indigo-600 text-sm flex items-center gap-1 transition-colors" title="Sao chép câu hỏi">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span id="copy-text">Copy câu hỏi</span>
+                </button>
+
+                <button id="btn-next" disabled class="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-200 bg-slate-200 text-slate-400 cursor-not-allowed">
+                    <span id="btn-next-text">Tiếp theo</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Màn hình kết quả (Score Screen) - Ẩn mặc định -->
+        <div id="score-screen" class="hidden p-8 fade-in">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-24 h-24 bg-indigo-100 rounded-full mb-4">
+                    <span id="final-score" class="text-4xl font-bold text-indigo-600">0</span>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800">Kết quả của bạn</h2>
+                <p id="score-description" class="text-slate-600">Bạn đã trả lời đúng 0 trên tổng số 25 câu.</p>
+                
+                <div class="mt-6 flex justify-center gap-4">
+                    <button id="btn-restart" class="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-semibold shadow-md">
+                        <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Làm lại bài
+                    </button>
+                </div>
+            </div>
+
+            <div class="border-t pt-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">Chi tiết đáp án:</h3>
+                <div id="answers-log" class="space-y-4 h-96 overflow-y-auto pr-2 custom-scrollbar">
+                    <!-- Log đáp án sẽ được render ở đây -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <div class="max-w-3xl mx-auto mt-4 text-center text-slate-400 text-sm">
+        Ứng dụng được tạo tự động để hỗ trợ ôn tập và tạo Google Form
+    </div>
+
+    <script>
+        // DỮ LIỆU CÂU HỎI
+        const questions = [
+            { id: 1, category: "HTML", question: "HTML là viết tắt của cụm từ nào?", options: ["Hyper Text Markup Language", "Hyperlinks and Text Markup Language", "Home Tool Markup Language", "Hyper Tool Multi Language"], correct: 0 },
+            { id: 2, category: "HTML", question: "Thẻ HTML nào dùng để tạo tiêu đề lớn nhất?", options: ["<heading>", "<h6>", "<head>", "<h1>"], correct: 3 },
+            { id: 3, category: "HTML", question: "Thẻ nào dùng để xuống dòng mà không bắt đầu đoạn văn mới?", options: ["<break>", "<lb>", "<br>", "<wbr>"], correct: 2 },
+            { id: 4, category: "HTML", question: "Thuộc tính nào được dùng để cung cấp văn bản thay thế cho hình ảnh?", options: ["title", "alt", "src", "href"], correct: 1 },
+            { id: 5, category: "HTML", question: "Phần tử <canvas> trong HTML5 dùng để làm gì?", options: ["Vẽ đồ họa thông qua scripting (thường là JS)", "Hiển thị bảng dữ liệu", "Kéo thả các phần tử", "Tạo cơ sở dữ liệu"], correct: 0 },
+            { id: 6, category: "HTML", question: "Thẻ nào là đúng để tạo một danh sách không có thứ tự (bullet points)?", options: ["<ol>", "<list>", "<ul>", "<dl>"], correct: 2 },
+            { id: 7, category: "HTML", question: "Input type nào phù hợp nhất để nhập địa chỉ email?", options: ["<input type='text'>", "<input type='email'>", "<input type='mail'>", "<input type='address'>"], correct: 1 },
+            { id: 8, category: "HTML", question: "Thẻ nào dùng để liên kết đến một file CSS bên ngoài?", options: ["<link rel='stylesheet' href='style.css'>", "<style src='style.css'>", "<css link='style.css'>", "<script src='style.css'>"], correct: 0 },
+            
+            { id: 9, category: "Bootstrap", question: "Hệ thống lưới (Grid system) của Bootstrap chia màn hình thành bao nhiêu cột?", options: ["6 cột", "10 cột", "12 cột", "16 cột"], correct: 2 },
+            { id: 10, category: "Bootstrap", question: "Class nào trong Bootstrap dùng để tạo một nút bấm màu xanh dương (primary)?", options: [".btn-blue", ".button-primary", ".btn-main", ".btn-primary"], correct: 3 },
+            { id: 11, category: "Bootstrap", question: "Để căn giữa một container và có padding ở hai bên, ta dùng class nào?", options: [".container-fluid", ".container", ".container-center", ".div-center"], correct: 1 },
+            { id: 12, category: "Bootstrap", question: "Class 'm-3' trong Bootstrap có ý nghĩa gì?", options: ["Margin 3px", "Margin 3rem", "Margin cấp độ 3 (theo spacer mặc định)", "Margin-top 3px"], correct: 2 },
+            { id: 13, category: "Bootstrap", question: "Class nào dùng để ẩn một phần tử trên tất cả các thiết bị?", options: [".hide", ".hidden", ".d-none", ".invisible"], correct: 2 },
+            { id: 14, category: "Bootstrap", question: "Để tạo thanh điều hướng (navigation bar), class chính nào được sử dụng?", options: [".navigation", ".nav-bar", ".navbar", ".menu-bar"], correct: 2 },
+            { id: 15, category: "Bootstrap", question: "Breakpoint 'md' (medium) trong Bootstrap áp dụng cho kích thước màn hình nào?", options: ["≥ 576px", "≥ 768px", "≥ 992px", "≥ 1200px"], correct: 1 },
+            { id: 16, category: "Bootstrap", question: "Class nào giúp hiển thị nội dung linh hoạt (Flexbox)?", options: [".display-flex", ".flex", ".d-flex", ".flex-box"], correct: 2 },
+            
+            { id: 17, category: "JavaScript", question: "Cú pháp đúng để tham chiếu đến một file script bên ngoài là gì?", options: ["<script href='app.js'>", "<script name='app.js'>", "<script src='app.js'>", "<link script='app.js'>"], correct: 2 },
+            { id: 18, category: "JavaScript", question: "Làm thế nào để viết 'Hello World' vào hộp cảnh báo (alert box)?", options: ["msg('Hello World');", "alert('Hello World');", "msgBox('Hello World');", "alertBox('Hello World');"], correct: 1 },
+            { id: 19, category: "JavaScript", question: "Từ khóa nào dùng để khai báo biến có phạm vi khối (block scope) và không thể khai báo lại?", options: ["var", "let", "const", "dim"], correct: 1 },
+            { id: 20, category: "JavaScript", question: "Kết quả của phép so sánh: 5 == '5' là gì?", options: ["true", "false", "undefined", "NaN"], correct: 0 },
+            { id: 21, category: "JavaScript", question: "Phương thức nào dùng để chuyển đổi chuỗi JSON thành đối tượng JavaScript?", options: ["JSON.stringify()", "JSON.parse()", "JSON.toObject()", "JSON.convert()"], correct: 1 },
+            { id: 22, category: "JavaScript", question: "Làm thế nào để chọn một phần tử có id='demo'?", options: ["document.getElement('demo')", "document.getElementById('demo')", "document.selectId('demo')", "$('#demo')"], correct: 1 },
+            { id: 23, category: "JavaScript", question: "Sự kiện nào xảy ra khi người dùng nhấp vào một phần tử HTML?", options: ["onchange", "onmouseclick", "onmouseover", "onclick"], correct: 3 },
+            { id: 24, category: "JavaScript", question: "Phương thức nào dùng để thêm một phần tử vào cuối mảng?", options: ["pop()", "push()", "shift()", "unshift()"], correct: 1 },
+            { id: 25, category: "JavaScript", question: "Toán tử '===' khác gì với '=='?", options: ["Không có gì khác biệt", "Chỉ so sánh giá trị, không so sánh kiểu dữ liệu", "So sánh cả giá trị và kiểu dữ liệu", "Chỉ dùng cho chuỗi"], correct: 2 }
+        ];
+
+        // STATE MANAGEMENT
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswerIndex = null;
+        let answersLog = [];
+
+        // DOM ELEMENTS
+        const quizScreen = document.getElementById('quiz-screen');
+        const scoreScreen = document.getElementById('score-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCategory = document.getElementById('question-category');
+        const questionCounter = document.getElementById('question-counter');
+        const btnNext = document.getElementById('btn-next');
+        const btnNextText = document.getElementById('btn-next-text');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnCopy = document.getElementById('btn-copy');
+        const copyText = document.getElementById('copy-text');
+        
+        // INITIALIZE
+        function init() {
+            currentQuestionIndex = 0;
+            score = 0;
+            selectedAnswerIndex = null;
+            answersLog = [];
+            
+            quizScreen.classList.remove('hidden');
+            scoreScreen.classList.add('hidden');
+            
+            renderQuestion();
+            lucide.createIcons();
+        }
+
+        // RENDER QUESTION
+        function renderQuestion() {
+            const q = questions[currentQuestionIndex];
+            
+            // Update Text
+            questionCategory.textContent = q.category;
+            questionCounter.textContent = `Câu ${currentQuestionIndex + 1}/${questions.length}`;
+            questionText.textContent = q.question;
+            
+            // Update Progress
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Update Options
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-4 rounded-lg border-2 transition-all duration-200 flex items-center gap-3 group border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-700`;
+                
+                // Radio circle
+                const circle = document.createElement('div');
+                circle.className = `w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 border-slate-300 group-hover:border-indigo-400`;
+                
+                const text = document.createElement('span');
+                text.textContent = opt;
+
+                btn.appendChild(circle);
+                btn.appendChild(text);
+
+                btn.onclick = () => selectOption(index, btn, circle);
+                optionsContainer.appendChild(btn);
+            });
+
+            // Reset Next Button
+            selectedAnswerIndex = null;
+            btnNext.disabled = true;
+            btnNext.className = "flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-200 bg-slate-200 text-slate-400 cursor-not-allowed";
+            
+            if (currentQuestionIndex === questions.length - 1) {
+                btnNextText.textContent = "Hoàn thành";
+            } else {
+                btnNextText.textContent = "Tiếp theo";
+            }
+        }
+
+        // HANDLE OPTION SELECTION
+        function selectOption(index, btn, circle) {
+            selectedAnswerIndex = index;
+            
+            // Reset all buttons styles
+            const allButtons = optionsContainer.children;
+            for (let i = 0; i < allButtons.length; i++) {
+                const b = allButtons[i];
+                const c = b.querySelector('div'); // the circle
+                
+                b.className = `w-full text-left p-4 rounded-lg border-2 transition-all duration-200 flex items-center gap-3 group border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-700`;
+                c.className = `w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 border-slate-300 group-hover:border-indigo-400`;
+                c.innerHTML = '';
+            }
+
+            // Set active style
+            btn.className = `w-full text-left p-4 rounded-lg border-2 transition-all duration-200 flex items-center gap-3 group border-indigo-600 bg-indigo-50 text-indigo-900`;
+            circle.className = `w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 border-indigo-600`;
+            
+            const dot = document.createElement('div');
+            dot.className = "w-2.5 h-2.5 rounded-full bg-indigo-600";
+            circle.appendChild(dot);
+
+            // Enable Next Button
+            btnNext.disabled = false;
+            btnNext.className = "flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-200 bg-indigo-600 text-white hover:bg-indigo-700 shadow-md hover:shadow-lg transform hover:-translate-y-0.5";
+        }
+
+        // HANDLE NEXT QUESTION
+        btnNext.addEventListener('click', () => {
+            const currentQ = questions[currentQuestionIndex];
+            const isCorrect = selectedAnswerIndex === currentQ.correct;
+            
+            if (isCorrect) score++;
+
+            answersLog.push({
+                question: currentQ,
+                userAnswer: selectedAnswerIndex,
+                isCorrect: isCorrect
+            });
+
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        });
+
+        // SHOW RESULTS
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            scoreScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('score-description').textContent = `Bạn đã trả lời đúng ${score} trên tổng số ${questions.length} câu.`;
+
+            const logContainer = document.getElementById('answers-log');
+            logContainer.innerHTML = '';
+
+            answersLog.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-lg border ${item.isCorrect ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`;
+                
+                let html = `<p class="font-medium text-slate-800 mb-2">Câu ${index + 1}: ${item.question.question}</p>
+                            <div class="text-sm space-y-1">`;
+                
+                const userAnsText = item.question.options[item.userAnswer];
+                const correctAnsText = item.question.options[item.question.correct];
+
+                if (item.isCorrect) {
+                    html += `<p class="text-green-700 font-semibold">Bạn chọn: ${userAnsText}</p>`;
+                } else {
+                    html += `<p class="text-red-600 line-through">Bạn chọn: ${userAnsText}</p>
+                             <p class="text-green-700 font-semibold">Đáp án đúng: ${correctAnsText}</p>`;
+                }
+                
+                html += `</div>`;
+                div.innerHTML = html;
+                logContainer.appendChild(div);
+            });
+        }
+
+        // RESTART QUIZ
+        btnRestart.addEventListener('click', init);
+
+        // COPY TO CLIPBOARD
+        btnCopy.addEventListener('click', () => {
+            let text = "BỘ CÂU HỎI TRẮC NGHIỆM HTML, BOOTSTRAP, JS\n\n";
+            questions.forEach((q, index) => {
+                text += `Câu ${index + 1} (${q.category}): ${q.question}\n`;
+                q.options.forEach((opt, i) => {
+                    text += `${i === q.correct ? '[x]' : '[ ]'} ${opt}\n`;
+                });
+                text += "\n";
+            });
+
+            navigator.clipboard.writeText(text).then(() => {
+                const originalIcon = btnCopy.innerHTML;
+                btnCopy.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i> <span class="text-green-600">Đã sao chép!</span>`;
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    btnCopy.innerHTML = `<i data-lucide="copy" class="w-4 h-4"></i> <span id="copy-text">Copy câu hỏi</span>`;
+                    lucide.createIcons();
+                }, 2000);
+            });
+        });
+
+        // Start app
+        init();
+
+    </script>
+</body>
+</html>
